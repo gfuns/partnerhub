@@ -78,6 +78,7 @@ export interface ApiTokenResponse {
 export interface UpdateWebhookRequest {
   partner_id?: number;
   webhook_url?: string;
+  webhook_secret?: string;
   regenerate_secret?: boolean;
 }
 
@@ -86,7 +87,8 @@ export interface UpdateWebhookResponse {
   message: string;
   data: {
     webhook_url: string | null;
-    webhook_secret?: string;
+    webhook_secret?: string | null;
+    has_webhook_secret?: boolean;
     webhook_max_retries?: number;
   };
 }
