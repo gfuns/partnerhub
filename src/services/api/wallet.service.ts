@@ -25,9 +25,10 @@ export interface Wallet {
 export interface AgentWalletSummary {
   agent_id: number;
   agent_name: string;
-  balance: number;
-  available_balance: number;
-  last_credit_at: string | null;
+  balance?: number;
+  available_balance?: number;
+  wallet_balance?: number;
+  last_credit_at?: string | null;
 }
 
 export interface WalletTransaction {
@@ -48,12 +49,17 @@ export interface WalletTransaction {
 
 // Sweep interfaces
 export interface SweepableTerminal {
-  id: number;
-  terminal_id: string;
-  agent_name: string;
-  agent_code: string;
-  balance: number;
-  last_transaction_at: string | null;
+  id?: number;
+  terminal_id: number | string;
+  terminal_name?: string;
+  serial_number?: string;
+  agent_id?: number;
+  agent_name?: string;
+  agent_code?: string;
+  balance?: number;
+  current_balance?: number;
+  last_transaction_at?: string | null;
+  source_type?: string;
 }
 
 export interface SweepPreview {
@@ -68,7 +74,9 @@ export interface SweepSession {
   id: number;
   partner_id: number;
   mode: 'manual' | 'automatic';
-  terminals_count: number;
+  terminals_count?: number;
+  terminal_count?: number;
+  source_count?: number;
   terminal_swept_count?: number;
   agent_wallet_swept_count?: number;
   total_amount: number;

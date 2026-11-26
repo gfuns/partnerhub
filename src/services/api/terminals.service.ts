@@ -26,6 +26,7 @@ export interface Terminal {
   created_at: string;
   updated_at: string;
   balance?: string;
+  unswept_balance?: number;
   today_transaction_volume?: number;
   today_transaction_count?: number;
   pos_type?: string;

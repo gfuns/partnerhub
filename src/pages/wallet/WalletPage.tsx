@@ -59,6 +59,15 @@ const toLabel = (value?: string | null, fallback: string = 'N/A') => {
   return value.charAt(0).toUpperCase() + value.slice(1);
 };
 
+const sweepTerminalNumericId = (terminal: SweepableTerminal) =>
+  Number(terminal.id ?? terminal.terminal_id);
+
+const sweepTerminalBalance = (terminal: SweepableTerminal) =>
+  Number(terminal.current_balance ?? terminal.balance ?? 0);
+
+const sweepAgentWalletBalance = (item: AgentWalletSummary) =>
+  Number(item.wallet_balance ?? item.available_balance ?? item.balance ?? 0);
+
 export default function WalletPage() {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -250,8 +259,8 @@ export default function WalletPage() {
       setSweepSummary({
         total_terminals: terminalsArray.length,
         total_agent_wallets: agentWalletArray.length,
-        terminal_total_amount: Number(previewRaw?.terminal_total_amount ?? terminalsArray.reduce((sum, item) => sum + Number(item.balance || 0), 0)),
-        agent_wallet_total_amount: Number(previewRaw?.agent_wallet_total_amount ?? agentWalletArray.reduce((sum, item) => sum + Number(item.available_balance ?? item.balance ?? 0), 0)),
+        terminal_total_amount: Number(previewRaw?.terminal_total_amount ?? terminalsArray.reduce((sum, item) => sum + sweepTerminalBalance(item), 0)),
+        agent_wallet_total_amount: Number(previewRaw?.agent_wallet_total_amount ?? agentWalletArray.reduce((sum, item) => sum + sweepAgentWalletBalance(item), 0)),
         total_amount: Number(previewRaw?.total_amount ?? 0),
       });
     } catch (error: any) {
@@ -277,7 +286,7 @@ export default function WalletPage() {
     if (selectedTerminals.length === sweepableTerminals.length) {
       setSelectedTerminals([]);
     } else {
-      setSelectedTerminals(sweepableTerminals.map(t => t.id));
+      setSelectedTerminals(sweepableTerminals.map(sweepTerminalNumericId));
     }
   };
 
@@ -300,12 +309,12 @@ export default function WalletPage() {
   const getSelectedAmount = () => {
     console.log(sweepableTerminals);
     const terminalAmount = sweepableTerminals
-      .filter(t => selectedTerminals.includes(t.terminal_id))
-      .reduce((sum, t) => sum + Number(t.current_balance), 0);
+      .filter(t => selectedTerminals.includes(sweepTerminalNumericId(t)))
+      .reduce((sum, t) => sum + sweepTerminalBalance(t), 0);
 
     const agentAmount = sweepableAgentWallets
       .filter((item) => selectedAgentWallets.includes(item.agent_id))
-      .reduce((sum, item) => sum + Number(item.wallet_balance ?? item.balance ?? 0), 0);
+      .reduce((sum, item) => sum + sweepAgentWalletBalance(item), 0);
 
     return terminalAmount + agentAmount;
   };
@@ -453,7 +462,7 @@ export default function WalletPage() {
       key: 'terminals_count',
       header: 'Sources',
       render: (item: SweepSession) => {
-        return `${item.source_count}`;
+        return `${item.source_count ?? item.terminals_count ?? item.terminal_count ?? 0}`;
       }
       // render: (item: SweepSession) => {
       //   const terminalCount = item.terminal_swept_count ?? item.terminal_count ?? 0;
@@ -731,21 +740,21 @@ export default function WalletPage() {
                   <div className="space-y-2 max-h-[220px] overflow-y-auto mb-4">
                     {sweepableTerminals.map((terminal) => (
                       <div
-                        key={terminal.terminal_id}
-                        className={`flex items-center gap-4 p-3 rounded-lg border cursor-pointer transition-colors ${selectedTerminals.includes(terminal.terminal_id) ? 'bg-primary/5 border-primary' : 'hover:bg-muted'
+                        key={sweepTerminalNumericId(terminal)}
+                        className={`flex items-center gap-4 p-3 rounded-lg border cursor-pointer transition-colors ${selectedTerminals.includes(sweepTerminalNumericId(terminal)) ? 'bg-primary/5 border-primary' : 'hover:bg-muted'
                           }`}
-                        onClick={() => toggleTerminalSelection(terminal.terminal_id)}
+                        onClick={() => toggleTerminalSelection(sweepTerminalNumericId(terminal))}
                       >
                         <Checkbox
-                          checked={selectedTerminals.includes(terminal.terminal_id)}
-                          onCheckedChange={() => toggleTerminalSelection(terminal.terminal_id)}
+                          checked={selectedTerminals.includes(sweepTerminalNumericId(terminal))}
+                          onCheckedChange={() => toggleTerminalSelection(sweepTerminalNumericId(terminal))}
                         />
                         <div className="flex-1">
-                          <p className="font-medium">{terminal.terminal_id}</p>
-                          <p className="text-sm text-muted-foreground">{terminal.agent_name} (SN: {terminal.serial_number})</p>
+                          <p className="font-medium">{terminal.terminal_name || terminal.serial_number || terminal.terminal_id}</p>
+                          <p className="text-sm text-muted-foreground">{terminal.agent_name}{terminal.serial_number ? ` (SN: ${terminal.serial_number})` : ''}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-success">{formatCurrency(terminal.current_balance)}</p>
+                          <p className="font-semibold text-success">{formatCurrency(sweepTerminalBalance(terminal))}</p>
                           {terminal.last_transaction_at && (
                             <p className="text-xs text-muted-foreground">
                               Last txn: {formatDate(terminal.last_transaction_at)}
@@ -789,7 +798,7 @@ export default function WalletPage() {
                           <p className="text-sm text-muted-foreground">Agent ID: {agentWallet.agent_id}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-success">{formatCurrency(Number(agentWallet.wallet_balance ?? agentWallet.balance ?? 0))}</p>
+                          <p className="font-semibold text-success">{formatCurrency(sweepAgentWalletBalance(agentWallet))}</p>
                           {agentWallet.last_credit_at && (
                             <p className="text-xs text-muted-foreground">
                               Last credit: {formatDate(agentWallet.last_credit_at)}
