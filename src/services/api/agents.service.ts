@@ -168,14 +168,22 @@ export interface AgentSummary {
   };
 }
 
+export interface MerchantCreationSettings {
+  success: boolean;
+  data: {
+    simplified_merchant_creation: boolean;
+    required_fields: string[];
+  };
+}
+
 export interface CreateAgentRequest {
   business_name: string;
   contact_name: string;
   contact_email: string;
-  contact_phone: string;
-  address: string;
-  city: string;
-  state: string;
+  contact_phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
   lga?: string;
   owner_first_name?: string;
   owner_last_name?: string;
@@ -319,6 +327,13 @@ class AgentsService {
    */
   async getAgent(id: number): Promise<AgentDetailsResponse> {
     return apiService.get(`/agents/${id}`);
+  }
+
+  /**
+   * Required fields and activation rule for the add-merchant form
+   */
+  async getCreationSettings(): Promise<MerchantCreationSettings> {
+    return apiService.get('/agents/creation-settings');
   }
 
   /**

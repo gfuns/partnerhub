@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
@@ -55,6 +55,33 @@ export default function AddAgent() {
     owner_phone: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [simplifiedCreation, setSimplifiedCreation] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    agentsService.getCreationSettings()
+      .then((response) => {
+        if (active) {
+          setSimplifiedCreation(response.data.simplified_merchant_creation);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSimplifiedCreation(false);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setSettingsLoaded(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
@@ -70,16 +97,16 @@ export default function AddAgent() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.contact_email)) {
       newErrors.contact_email = 'Invalid email format';
     }
-    if (!formData.contact_phone?.trim()) {
+    if (!simplifiedCreation && !formData.contact_phone?.trim()) {
       newErrors.contact_phone = 'Contact phone is required';
     }
-    if (!formData.address?.trim()) {
+    if (!simplifiedCreation && !formData.address?.trim()) {
       newErrors.address = 'Address is required';
     }
-    if (!formData.city?.trim()) {
+    if (!simplifiedCreation && !formData.city?.trim()) {
       newErrors.city = 'City is required';
     }
-    if (!formData.state?.trim()) {
+    if (!simplifiedCreation && !formData.state?.trim()) {
       newErrors.state = 'State is required';
     }
 
@@ -161,7 +188,7 @@ export default function AddAgent() {
                   />
                 </FormField>
 
-                <FormField label="Contact Phone" required error={errors.contact_phone}>
+                <FormField label="Contact Phone" required={!simplifiedCreation} error={errors.contact_phone}>
                   <Input
                     value={formData.contact_phone}
                     onChange={(e) => updateField('contact_phone', e.target.value)}
@@ -169,7 +196,7 @@ export default function AddAgent() {
                   />
                 </FormField>
 
-                <FormField label="Business Address" required error={errors.address}>
+                <FormField label="Business Address" required={!simplifiedCreation} error={errors.address}>
                   <Input
                     value={formData.address}
                     onChange={(e) => updateField('address', e.target.value)}
@@ -178,7 +205,7 @@ export default function AddAgent() {
                 </FormField>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField label="City" required error={errors.city}>
+                  <FormField label="City" required={!simplifiedCreation} error={errors.city}>
                     <Input
                       value={formData.city}
                       onChange={(e) => updateField('city', e.target.value)}
@@ -186,7 +213,7 @@ export default function AddAgent() {
                     />
                   </FormField>
 
-                  <FormField label="State" required error={errors.state}>
+                  <FormField label="State" required={!simplifiedCreation} error={errors.state}>
                     <Select
                       value={formData.state}
                       onValueChange={(v) => updateField('state', v)}
@@ -265,9 +292,11 @@ export default function AddAgent() {
               <FormSection title="KYC Status">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label>Pending Onboarding</Label>
+                    <Label>{simplifiedCreation ? 'Activated on creation' : 'Pending Onboarding'}</Label>
                     <p className="text-sm text-muted-foreground">
-                      Agent will need to complete KYC before accessing their dashboard
+                      {simplifiedCreation
+                        ? 'This merchant will be fully activated and can carry out activities without KYC.'
+                        : 'Agent will need to complete KYC before accessing their dashboard'}
                     </p>
                   </div>
                 </div>
@@ -276,7 +305,7 @@ export default function AddAgent() {
           </Card>
 
           <div className="flex gap-3">
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting || !settingsLoaded}>
               {isSubmitting ? 'Creating...' : 'Create Agent'}
             </Button>
             <Button type="button" variant="outline" onClick={() => navigate('/agents')}>
